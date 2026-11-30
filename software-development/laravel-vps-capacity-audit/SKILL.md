@@ -69,6 +69,9 @@ Detail dan klien MCP: `references/mcp-domainesia-evaluasi.md`. Ringkas: 1 core, 
 - Deploy git ke hosting tanpa `vendor/` dan `.env` menghasilkan HTTP 500 kosong; MCP tidak bisa `composer install`. Docroot awal `uji` membuka `artisan`/`README.md` lewat web sampai diganti `uji/public`.
 - Panduan pengguna bergambar: skill `app-user-manual-book`.
 
+## Firewall, audit port, akses dev (referensi)
+Pertanyaan firewall panel VPS, port mana yang perlu dibuka, port 20128 (9router), dan membuka portal-kampus dev lewat Tailscale+socat: `references/firewall-port-dan-akses-dev-tailscale.md`.
+
 ## Pitfalls skrip
 - Hapus `&` dari heredoc foreground atau tulis skrip via write_file.
 - `sed -i` pada baris multi-baris memotong sintaks; setelah edit skrip uji jalankan `ast.parse`.

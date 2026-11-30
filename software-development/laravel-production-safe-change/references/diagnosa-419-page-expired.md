@@ -6,7 +6,7 @@ Kasus 26 Nov 2026: screenshot HP "419 | PAGE EXPIRED". User awalnya bertanya mas
 1. Masa sesi: `grep -nE "^(SESSION|APP_ENV)" .env` dan `config/session.php`. Bruder: `SESSION_LIFETIME=720` (12 jam), driver `file`, `expire_on_close=false`.
 2. Log Caddy (butuh `sudo`, file tidak terbaca user biasa):
    `sudo grep '"status":419' /var/log/caddy/formatio-access.log | tail -n 15`, lalu parse JSON dengan python (`ts`, `request.method/uri/remote_ip`, `request.headers.Referer/Cookie`).
-   Server CST = WIB-1 jam: 10.46 WIB di HP = 11:46 di log (sesuai catatan memori "CST = WIB+1" -> cek selisih nyata lewat `date`).
+   Server CST = WIB+1 jam (jam server lebih maju): 10.46 WIB di HP = 11:46 di log. Cek selisih nyata lewat `date`.
 3. Rangkai semua request `/login` dari IP yang sama di sekitar waktu 419 (GET/POST, status, ada tidaknya header Cookie).
 4. Log Laravel TIDAK mencatat 419 (`TokenMismatchException` tidak dilaporkan). Jangan berharap menemukannya di `storage/logs/laravel.log`.
 
