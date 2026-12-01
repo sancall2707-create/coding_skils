@@ -96,6 +96,15 @@ Kolom `personal_agendas.is_provincial` + `broadcast_key`; `PersonalAgenda::upcom
 ## Infrastruktur & Audit Keamanan (referensi)
 - Split DNS Web VPS vs Email cPanel (DomaiNesia), Cron backup DB ke Telegram (`no_agent: true` + Python zipfile + `MEDIA:`), dan penanganan temuan celah keamanan inspect browser (`APP_DEBUG=true`, header `X-Powered-By`, serta false positive CSRF/VAPID): rincian di `references/split-dns-email-dan-security-audit.md`.
 
+## Pola menyembunyikan fitur dari role user tanpa hapus data (sesi 1 Des 2026)
+Contoh: "Catatan Pembinaan TPPBM" tidak boleh terlihat di akun bruder, hanya di raport.
+- Cari semua titik: `grep -rn "profil.catatan\|bruderNotes" app resources routes tests`. Hapus HANYA tombol di view user (`user/profil/index.blade.php`). Model, `BruderNoteController` (admin), dan `MonitoringController` (raport) dibiarkan.
+- Tutup URL langsung: ubah route jadi redirect (`fn () => redirect()->route('profil')`), jangan hapus route (tes/tautan lama aman). Controller method + view lama dibiarkan tak terpakai. Efek samping: closure di route membuat `route:cache` gagal; `route:clear` setelah edit (cache lama `bootstrap/cache/routes-v7.php` bisa menimpa).
+- Perbarui tes lama yang meng-`assertSee` fitur itu jadi `assertDontSee` + `assertRedirect`.
+- Backup berkas yang diubah ke `/home/ubuntu/backup-edit/` sebelum edit. DB tidak disentuh; laporkan di awal.
+- Jebakan: `php artisan test` gagal SEMUA tes bila `bootstrap/cache/config.php` ada (guard `tests/TestCase.php` menolak DB fisik). Jangan hapus guard; jalankan `php artisan config:clear` hanya dengan sadar (config produksi harus di-cache ulang setelah tes), atau verifikasi dengan `php -l`, `route:list`, grep. Laporkan jujur tes belum terverifikasi.
+- Mode pengembangan sementara: `php artisan down --retry=60 --secret=<kunci>` lalu `php artisan up`; cek `curl -w "%{http_code}"` (503 saat down, 302 saat live).
+
 ## Prosedur Mode Pemeliharaan (Maintenance Mode 503) & Hardening
 - **Protokol Komunikasi Pengguna**: Sebelum mengaktifkan `artisan down`, selalu buat draf tampilan teks `503` terlebih dahulu dan mintakan persetujuan user. Salam wajib santun biara/pengguna ("Berkah Dalem, Para Bruder yang Terkasih"), minta maaf atas ketidaknyamanan, dan nyatakan alasan sebagai "pemeliharaan sistem & peningkatan performa berkala". **Dilarang keras menyebut perbaikan celah/keamanan kepada pengguna** agar tidak menimbulkan kepanikan.
 - **Perintah Eksekusi**: `php artisan down --render="errors.503" --secret="<kunci-bypass>" --refresh=60`. Opsi `--refresh=60` otomatis me-refresh browser pengguna tiap 60 detik sehingga begitu `php artisan up` dijalankan, layar aplikasi di HP pulih tanpa intervensi manual.
