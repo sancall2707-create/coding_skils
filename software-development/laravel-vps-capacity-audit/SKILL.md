@@ -1,6 +1,6 @@
 ---
 name: laravel-vps-capacity-audit
-description: "Audit kapasitas dan tuning produksi Laravel di VPS (Caddy/artisan serve/PHP-FPM, SQLite) tanpa menyentuh produksi - menilai prompt tuning generik terhadap kenyataan server, uji beban lokal login+CSRF di salinan DB, harness Caddy+PHP-FPM sementara, cari bottleneck CPU sebenarnya, dan evaluasi pindah ke hosting bersama (DomaiNesia via MCP)."
+description: "Audit kapasitas VPS, aaPanel, port, dan tuning Laravel."
 ---
 
 # Audit kapasitas Laravel di VPS (aman untuk produksi)
@@ -71,6 +71,23 @@ Detail dan klien MCP: `references/mcp-domainesia-evaluasi.md`. Ringkas: 1 core, 
 
 ## Firewall, audit port, akses dev (referensi)
 Pertanyaan firewall panel VPS, port mana yang perlu dibuka, port 20128 (9router), dan membuka portal-kampus dev lewat Tailscale+socat: `references/firewall-port-dan-akses-dev-tailscale.md`.
+
+Status aaPanel/BT-Panel (cek install, entrance, password, arsitektur webserver internal, filter User-Agent, konflik nginx BT vs Caddy dan dua MariaDB): `references/aapanel-inventaris-dan-konflik-service.md`. Panel ini ada di VPS dan tidak memegang 80/443 — jangan nyalakan nginx/apache panel saat Caddy aktif.
+
+## Efek samping instalasi panel pada aplikasi yang sudah live
+Memakai panel (menambah site/project) mengubah berkas produksi di luar aplikasi. Setelah instalasi atau setelah menambah site, wajib cek dua hal ini SEBELUM menyalahkan kode aplikasi:
+- **Kepemilikan berubah**: panel meng-`chown -R www:www` folder project, sedangkan service produksi berjalan sebagai `ubuntu` → `storage/logs/laravel.log` dan `database.sqlite` tidak bisa ditulis (gejala: 500 body kosong, journal `could not be opened in append mode`). Kembalikan izin hanya pada direktori yang perlu tulis; jangan chown massal.
+- **Binary PHP distro hilang**: `/usr/bin/php8.3` dihapus dan `/usr/bin/php` dialihkan ke PHP panel. Cek `ls -l /proc/<pid-service>/exe` (tampil `(deleted)`), uji `artisan --version` dengan PHP panel sebelum restart.
+Rincian gejala, perintah perbaikan, dan penanganan apt/mirror: `references/aapanel-inventaris-dan-konflik-service.md`.
+
+Siklus hidup project Node/PHP di panel, cara mematikan autostart-nya, dan alokasi port multi-project: bagian "Project Node" dan "Alokasi port" di file referensi yang sama.
+
+## Mematikan setup pengembangan di panel (permintaan "matikan mode pengembangan")
+User memakai frasa ini untuk minta setup percobaan/di luar produksi dimatikan, bukan untuk menghapus file. Lakukan yang paling sempit dan reversibel:
+1. Backup DB panel dulu: `sudo cp -a /www/server/panel/data/default.db /home/ubuntu/backup-panel/default.db.$(date +%Y%m%d-%H%M%S)`.
+2. Matikan hanya project/port yang jadi bahan percobaan (mis. project Node yang start-nya gagal). Jangan stop domain produksi (`formatio-fic.com` di 8022) dan jangan stop panel.
+3. Verifikasi dengan bukti, bukan status UI: `is_power_on=0` di `project_config`, mtime log project tidak berubah setelah ≥60 detik, counter `data/project_daemon_failures/<id>_<nama>.pl` tidak bertambah, `ps aux | grep -E 'vite|npm run'` kosong, port hilang dari `ss -lntp`.
+4. Laporkan: apa yang dimatikan, backup di mana, apa yang sengaja masih jalan (sebut domainnya), sisa RAM. Tawarkan satu baris untuk mematikan sisanya.
 
 ## Pitfalls skrip
 - Hapus `&` dari heredoc foreground atau tulis skrip via write_file.
